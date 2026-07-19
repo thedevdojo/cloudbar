@@ -23,6 +23,7 @@ function fakeCloudApi(): void
             ],
         )),
         'cloud.laravel.com/api/environments/*/deployments' => Http::response(CloudFixtures::deploymentsDocument([])),
+        'cloud.laravel.com/api/environments/*/domains' => Http::response(CloudFixtures::domainsDocument()),
     ]);
 }
 
@@ -121,6 +122,7 @@ function fakeSecondOrg(): void
             [CloudFixtures::environmentResource('env-9', ['name' => 'production', 'vanity_domain' => 'rocket.laravel.cloud'])],
         )),
         'cloud.laravel.com/api/environments/*/deployments' => Http::response(CloudFixtures::deploymentsDocument([])),
+        'cloud.laravel.com/api/environments/*/domains' => Http::response(CloudFixtures::domainsDocument()),
     ]);
 }
 

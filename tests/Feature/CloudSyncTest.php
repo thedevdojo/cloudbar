@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Services\Cloud\InvalidTokenException;
 use App\Services\Cloud\SyncService;
 use App\Support\Tray;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\CloudFixtures;
 
@@ -21,6 +22,7 @@ function fakeCloud(array $responses = []): void
             ],
         )),
         'cloud.laravel.com/api/environments/*/deployments' => Http::response(CloudFixtures::deploymentsDocument([])),
+        'cloud.laravel.com/api/environments/*/domains' => Http::response(CloudFixtures::domainsDocument()),
     ]));
 }
 
@@ -61,7 +63,7 @@ test('sync records offline state on connection failure', function () {
     $organization = app(SyncService::class)->connect('token-123');
 
     resetHttp();
-    Http::fake(fn () => throw new Illuminate\Http\Client\ConnectionException('timeout'));
+    Http::fake(fn () => throw new ConnectionException('timeout'));
     app(SyncService::class)->syncOrganization($organization->fresh());
 
     expect($organization->fresh()->sync_error)->toBe('offline');
@@ -233,19 +235,38 @@ test('a stale stuck deployment row is healed by discovery without notifying', fu
         ->and(Tray::currentState())->toBe(Tray::STATE_IDLE);
 });
 
+test('a verified custom domain is synced and preferred over the vanity domain', function () {
+    fakeCloud([
+        'cloud.laravel.com/api/environments/env-1/domains' => Http::response(CloudFixtures::domainsDocument([
+            ['name' => 'www.imgsrc.dev', 'type' => 'subdomain', 'redirect' => 'imgsrc.dev'],
+            ['name' => 'pending.example.com', 'hostname_status' => 'pending'],
+            ['name' => 'imgsrc.dev', 'type' => 'root'],
+        ])),
+    ]);
+
+    app(SyncService::class)->connect('token-123');
+
+    $environment = Environment::query()->where('cloud_id', 'env-1')->first();
+
+    expect($environment->primary_domain)->toBe('imgsrc.dev')
+        ->and($environment->domainLabel())->toBe('imgsrc.dev')
+        ->and($environment->url())->toBe('https://imgsrc.dev')
+        ->and(Environment::query()->where('cloud_id', 'env-2')->first()->primary_domain)->toBeNull();
+});
+
 test('discovery is throttled between syncs but forced on demand', function () {
     fakeCloud();
     app(SyncService::class)->connect('token-123');
 
-    Http::assertSentCount(4); // org + applications + 2 env deployment lists
+    Http::assertSentCount(6); // org + applications + 2 domain fetches + 2 deployment lists
 
     app(SyncService::class)->syncAll();
 
     // Throttled: only the applications call goes out again.
-    Http::assertSentCount(5);
+    Http::assertSentCount(7);
 
     app(SyncService::class)->syncAll(forceDiscovery: true);
 
-    // Forced: applications + both environment lists again.
-    Http::assertSentCount(8);
+    // Forced: applications + both deployment lists (domains still fresh).
+    Http::assertSentCount(10);
 });

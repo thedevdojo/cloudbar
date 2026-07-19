@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -18,9 +20,9 @@ use Illuminate\Support\Str;
  * @property string|null $repository
  * @property string|null $default_branch
  * @property string|null $default_environment_cloud_id
- * @property \Illuminate\Support\Carbon|null $cloud_created_at
+ * @property Carbon|null $cloud_created_at
  * @property-read Organization $organization
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Environment> $environments
+ * @property-read Collection<int, Environment> $environments
  */
 class Application extends Model
 {
@@ -69,9 +71,12 @@ class Application extends Model
         return $this->defaultEnvironment()->status ?? Environment::STATUS_RUNNING;
     }
 
+    /** The application's page on the Laravel Cloud dashboard. */
     public function dashboardUrl(): string
     {
-        return 'https://cloud.laravel.com/'.$this->organization->slug.'/'.($this->slug ?? $this->cloud_id);
+        return rtrim(config('services.cloud.dashboard'), '/')
+            .'/'.$this->organization->slug
+            .'/'.($this->slug ?? $this->cloud_id);
     }
 
     /** Two-letter monogram used when the app has no avatar. */

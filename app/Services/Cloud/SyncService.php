@@ -171,6 +171,8 @@ class SyncService
             ->get();
 
         foreach ($environments as $environment) {
+            $this->syncEnvironmentDomain($environment, $client);
+
             try {
                 $resources = $client->deployments($environment->cloud_id);
             } catch (InvalidTokenException|ConnectionException $exception) {
@@ -195,6 +197,43 @@ class SyncService
                 $environment->update(['deep_synced_at' => now()]);
             }
         }
+    }
+
+    /**
+     * Resolve the environment's custom domain (throttled — domains
+     * rarely change). The applications payload only carries the vanity
+     * domain; the environment's domains list has the real ones. The
+     * best verified, non-redirect domain wins, root domains first.
+     */
+    private function syncEnvironmentDomain(Environment $environment, CloudClient $client): void
+    {
+        $stale = $environment->domains_synced_at === null
+            || $environment->domains_synced_at->lt(now()->subMinutes(10));
+
+        if (! $stale) {
+            return;
+        }
+
+        try {
+            $domains = $client->environmentDomains($environment->cloud_id);
+        } catch (InvalidTokenException|ConnectionException $exception) {
+            throw $exception;
+        } catch (CloudException) {
+            return;
+        }
+
+        $best = collect($domains)
+            ->filter(
+                fn (JsonApiResource $domain) => $domain->attr('hostname_status') === 'verified'
+                    && $domain->attr('redirect') === null
+            )
+            ->sortBy(fn (JsonApiResource $domain) => $domain->attr('type') === 'root' ? 0 : 1)
+            ->first();
+
+        $environment->update([
+            'primary_domain' => $best?->attr('name'),
+            'domains_synced_at' => now(),
+        ]);
     }
 
     /**

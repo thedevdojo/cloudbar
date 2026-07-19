@@ -116,4 +116,27 @@ class CloudFixtures
             'meta' => ['current_page' => 1],
         ];
     }
+
+    /**
+     * A domains-list document for an environment.
+     *
+     * @param  list<array<string, mixed>>  $domains  Each: [name, type, hostname_status, redirect]
+     * @return array<string, mixed>
+     */
+    public static function domainsDocument(array $domains = []): array
+    {
+        return [
+            'data' => array_map(fn (array $domain, int $index) => [
+                'id' => 'dom-'.$index,
+                'type' => 'domains',
+                'attributes' => array_merge([
+                    'type' => 'root',
+                    'hostname_status' => 'verified',
+                    'ssl_status' => 'verified',
+                    'redirect' => null,
+                ], $domain),
+            ], $domains, array_keys($domains)),
+            'links' => ['next' => null],
+        ];
+    }
 }

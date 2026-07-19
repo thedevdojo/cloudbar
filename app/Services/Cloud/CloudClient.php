@@ -80,6 +80,12 @@ class CloudClient
         return $this->get('environments/'.$environmentId.'/deployments')->resources();
     }
 
+    /** @return list<JsonApiResource> */
+    public function environmentDomains(string $environmentId): array
+    {
+        return $this->get('environments/'.$environmentId.'/domains')->resources();
+    }
+
     public function deployment(string $deploymentId): JsonApiResource
     {
         $resource = $this->get('deployments/'.$deploymentId)->resource();

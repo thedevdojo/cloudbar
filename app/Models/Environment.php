@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -14,13 +16,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $slug
  * @property string $status
  * @property string|null $vanity_domain
+ * @property string|null $primary_domain
  * @property bool $is_default
  * @property string|null $php_version
  * @property string|null $current_deployment_cloud_id
- * @property \Illuminate\Support\Carbon|null $last_deployed_at
- * @property \Illuminate\Support\Carbon|null $deep_synced_at
+ * @property Carbon|null $last_deployed_at
+ * @property Carbon|null $deep_synced_at
+ * @property Carbon|null $domains_synced_at
  * @property-read Application $application
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Deployment> $deployments
+ * @property-read Collection<int, Deployment> $deployments
  */
 class Environment extends Model
 {
@@ -40,6 +44,7 @@ class Environment extends Model
             'is_default' => 'boolean',
             'last_deployed_at' => 'datetime',
             'deep_synced_at' => 'datetime',
+            'domains_synced_at' => 'datetime',
         ];
     }
 
@@ -77,11 +82,14 @@ class Environment extends Model
 
     public function url(): ?string
     {
-        return $this->vanity_domain ? 'https://'.$this->vanity_domain : null;
+        $domain = $this->domainLabel();
+
+        return $domain !== null ? 'https://'.$domain : null;
     }
 
+    /** The custom primary domain when one exists, else the vanity domain. */
     public function domainLabel(): ?string
     {
-        return $this->vanity_domain;
+        return $this->primary_domain ?: $this->vanity_domain;
     }
 }

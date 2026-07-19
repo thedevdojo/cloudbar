@@ -47,23 +47,29 @@
                 @if ($status === 'deploying' && $active)
                     <span class="font-medium text-violet-500 dark:text-violet-400">{{ $active->statusLabel() }}…</span>
                     @if ($active->shortCommit()) <span class="font-mono">{{ $active->shortCommit() }}</span> @endif
+                @elseif ($default?->domainLabel())
+                    <button
+                        type="button"
+                        wire:click.stop="open('{{ $default->url() }}')"
+                        title="Visit {{ $default->domainLabel() }}"
+                        class="max-w-full truncate transition-colors duration-200 hover:text-violet-500 hover:underline hover:underline-offset-2 dark:hover:text-violet-400"
+                    >{{ $default->domainLabel() }}</button>
                 @else
-                    {{ $default?->domainLabel() ?? 'No environments' }}
+                    No environments
                 @endif
             </div>
         </div>
 
         {{-- Actions --}}
         <div class="flex shrink-0 items-center gap-1" @click.stop>
-            @if ($default?->url())
-                <button
-                    type="button"
-                    wire:click="open('{{ $default->url() }}')"
-                    class="flex h-[26px] items-center rounded-[7px] px-2.5 text-[11.5px] font-medium text-zinc-600 ring-1 ring-black/[0.08] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-black/[0.05] hover:text-zinc-800 active:scale-[0.96] dark:text-zinc-300 dark:ring-white/[0.1] dark:hover:bg-white/[0.07] dark:hover:text-zinc-100"
-                >
-                    Open
-                </button>
-            @endif
+            <button
+                type="button"
+                wire:click="open('{{ $application->dashboardUrl() }}')"
+                title="Open in Laravel Cloud"
+                class="flex h-[26px] items-center rounded-[7px] px-2.5 text-[11.5px] font-medium text-zinc-600 ring-1 ring-black/[0.08] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-black/[0.05] hover:text-zinc-800 active:scale-[0.96] dark:text-zinc-300 dark:ring-white/[0.1] dark:hover:bg-white/[0.07] dark:hover:text-zinc-100"
+            >
+                Open
+            </button>
 
             @if ($default)
                 @if ($default->isDeploying())

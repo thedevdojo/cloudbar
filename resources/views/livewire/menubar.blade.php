@@ -1,5 +1,5 @@
 <div
-    class="h-full p-2"
+    class="h-full"
     wire:init="initialSync"
     wire:poll.{{ $pollSeconds }}s.keep-alive="tick"
     x-data="{ toast: null, toastTimer: null }"
@@ -11,9 +11,10 @@
     @keydown.escape.window="$wire.hidePanel()"
     @keydown.cmd.r.window.prevent="$wire.refresh()"
 >
-    <div
-        class="relative flex h-full flex-col overflow-hidden rounded-[14px] border border-black/10 bg-[#fbfbfc] shadow-[0_18px_50px_-12px_rgba(0,0,0,0.35)] dark:border-white/10 dark:bg-[#0d0d12] dark:shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)]"
-    >
+    {{-- Hairline ring hugging the native window corners, à la Cloud's modals --}}
+    <div class="window-ring" aria-hidden="true"></div>
+
+    <div class="relative flex h-full flex-col overflow-hidden bg-[#fbfbfc] dark:bg-[#101014]">
         @if (! $connected)
             @include('livewire.menubar.onboarding')
         @elseif ($view === 'settings')

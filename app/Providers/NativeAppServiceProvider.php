@@ -19,7 +19,6 @@ class NativeAppServiceProvider implements ProvidesPhpIni
             ->width(380)
             ->height(560)
             ->resizable(false)
-            ->transparent()
             ->withContextMenu(
                 Menu::make(
                     Menu::label('Cloudbar — Laravel Cloud'),
